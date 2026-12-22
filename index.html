@@ -143,7 +143,7 @@ if(backBtn){try{backBtn.onClick(function(){
 /* --- Game --- */
 var cv=$('cv'),ctx=cv.getContext('2d');
 var N=17,CELL=cv.width/N;
-var snake,dir,nextDir,food,gold,goldT,score,best=0,timer=null,stepMs,speedLevel;
+var snake,prevSnake=[],lastTick=0,dir,nextDir,food,gold,goldT,score,best=0,timer=null,stepMs,speedLevel;
 try{best=parseInt(localStorage.getItem('snake_best')||'0',10)||0;}catch(e){best=0;}
 
 function setBestUI(){
@@ -187,9 +187,15 @@ function draw(){
   ctx.strokeStyle='#8a5a2b';ctx.lineWidth=Math.max(2,CELL*0.07);ctx.beginPath();ctx.moveTo(fx,fy-fr*0.7);ctx.lineTo(fx+CELL*0.10,fy-fr*1.25);ctx.stroke();
   ctx.fillStyle='#39ff6a';ctx.beginPath();ctx.ellipse(fx+CELL*0.16,fy-fr*1.05,CELL*0.13,CELL*0.07,-0.5,0,7);ctx.fill();
   ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(fx-fr*0.35,fy-fr*0.3,fr*0.22,0,7);ctx.fill();
-  /* snake */
+  /* snake (smoothly interpolated between steps) */
+  var tt=1;
+  if(state==='play'&&prevSnake.length&&lastTick){tt=Math.min(1,(Date.now()-lastTick)/stepMs);}
   for(var j=snake.length-1;j>=0;j--){
-    var s=snake[j],head=(j===0);
+    var cur=snake[j],prv=prevSnake[Math.min(j,prevSnake.length-1)]||cur;
+    var dx=cur.x-prv.x, dy=cur.y-prv.y;
+    if(dx>N/2)dx-=N; if(dx<-N/2)dx+=N;   /* wrap: snap across the edge */
+    if(dy>N/2)dy-=N; if(dy<-N/2)dy+=N;
+    var s={x:prv.x+dx*tt, y:prv.y+dy*tt},head=(j===0);
     var hue=145-(j/Math.max(1,snake.length))*70;
     ctx.fillStyle=head?'#39ff6a':'hsl('+hue+',100%,'+(55-(j%4)*4)+'%)';
     ctx.shadowColor='#39ff6a';ctx.shadowBlur=head?22:10;
@@ -209,6 +215,8 @@ function draw(){
 }
 function tick(){
   if(state!=='play')return;
+  prevSnake=snake.map(function(p){return{x:p.x,y:p.y};});
+  lastTick=Date.now();
   dir=nextDir;
   var head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
   /* wrap around (Nokia style): out one side, in the other */
@@ -238,8 +246,10 @@ function tick(){
 }
 function restartTimer(){if(timer)clearInterval(timer);timer=setInterval(tick,stepMs);}
 function startGame(){
-  reset();state='play';show(null);draw();restartTimer();beep(660,.08);
+  reset();prevSnake=snake.map(function(p){return{x:p.x,y:p.y};});state='play';show(null);draw();restartTimer();beep(660,.08);
 }
+/* continuous smooth rendering while playing */
+(function loop(){if(state==='play')draw();requestAnimationFrame(loop);})();
 function gameOver(){
   state='over';if(timer)clearInterval(timer);
   beep(180,.25);buzz(120);
