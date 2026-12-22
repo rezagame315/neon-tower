@@ -82,6 +82,7 @@ h1 span{color:#FF5CE1;text-shadow:0 0 18px #ff2ea6}
     <h1>توقف</h1>
     <button class="btn btn-main" id="resumeBtn">▶ ادامه</button>
     <button class="btn btn-ch" id="restartBtn">↻ از اول</button>
+    <button class="btn btn-ad" id="homeBtn">🏠 بازگشت به خانه</button>
   </div>
 
   <div id="dpad">
@@ -228,6 +229,8 @@ function tick(){
   if(!ate)snake.pop();
   if(gold&&Date.now()-goldT>=5000)gold=null;
   $('score').textContent=fa(score);
+  /* save record live, not only on game over */
+  if(score>best){best=score;try{localStorage.setItem('snake_best',String(best));}catch(e){} setBestUI();}
   /* speed up every 5 foods */
   var nl=Math.floor(score/50);
   if(nl>speedLevel){speedLevel=nl;stepMs=Math.max(120,240-nl*15);restartTimer();}
@@ -284,7 +287,9 @@ $('pauseBtn').addEventListener('click',function(){if(state==='play')pauseGame();
 $('againBtn').addEventListener('click',startGame);
 $('resumeBtn').addEventListener('click',resumeGame);
 $('restartBtn').addEventListener('click',startGame);
+$('homeBtn').addEventListener('click',function(){if(timer)clearInterval(timer);state='ready';reset();draw();show('ready');beep(520,.08);});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='play')pauseGame();});
+window.addEventListener('beforeunload',function(){try{if(score>best){best=score;localStorage.setItem('snake_best',String(best));}}catch(e){}});
 
 setBestUI();reset();show('ready');syncBack();
 })();
